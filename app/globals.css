@@ -1,95 +1,178 @@
 @import "tailwindcss";
 
+/*
+ * Dot-grid notebook. Colours are plain custom properties so both the system
+ * preference and the theme toggle (data-theme on <html>) can swap them.
+ */
+:root {
+  --paper: #f9f9f7;
+  --ink: #141518;
+  --muted: #4c5058;
+  --faint: #666a72;
+  --rule: rgb(20 21 24 / 0.12);
+  --dot: rgb(20 21 24 / 0.17);
+  --accent: #55708f;
+
+  --font-body: var(--font-titillium), system-ui, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.02em;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121315;
+    --ink: #ececee;
+    --muted: #b3b7be;
+    --faint: #91969e;
+    --rule: rgb(236 236 238 / 0.12);
+    --dot: rgb(236 236 238 / 0.14);
+    --accent: #93a8c4;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #121315;
+  --ink: #ececee;
+  --muted: #b3b7be;
+  --faint: #91969e;
+  --rule: rgb(236 236 238 / 0.12);
+  --dot: rgb(236 236 238 / 0.14);
+  --accent: #93a8c4;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-paper: #f4efe6;
-  --color-ink: #111111;
-  --color-muted: #6b665d;
-  --color-lime: #cfff04;
-  --font-serif: var(--font-fraunces);
-  --font-sans: var(--font-geist);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-inconsolata), ui-monospace, monospace;
+}
+
+html {
+  background-color: var(--paper);
+}
+
+/*
+ * The dots are a CSS background so they scroll natively with the page.
+ * calc(50% + 12px) puts a dot on the left edge of the 1128px column, so the
+ * 72px grid columns and 24px gutters all land on dots.
+ */
+body {
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.5px);
+  background-size: 24px 24px;
+  background-position: calc(50% + 12px) 0;
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 @keyframes draw {
   from {
     transform: scaleX(0);
   }
-  to {
-    transform: scaleX(1);
+}
+
+@utility display {
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+}
+
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Dims the dots behind a block of text so it reads cleanly on the grid. */
+@utility on-paper {
+  background-color: color-mix(in oklab, var(--paper) 80%, transparent);
+  box-shadow: 0 0 28px 10px color-mix(in oklab, var(--paper) 80%, transparent);
+}
+
+/* Entrance for content in the first screen; CSS so it starts at first paint, before hydration. */
+@utility intro-rise {
+  animation: rise 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
-@utility lead {
-  font-family: var(--font-serif);
-  font-variation-settings: "SOFT" 60, "opsz" 144;
-}
+@utility intro-fade {
+  animation: fade-up 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) both;
 
-@utility drop-cap {
-  &::first-letter {
-    float: left;
-    font-family: var(--font-serif);
-    font-size: 2.8em;
-    line-height: 0.85;
-    padding-right: 0.08em;
-    padding-top: 0.06em;
-    font-weight: 500;
-    font-variation-settings: "SOFT" 70, "opsz" 120;
-    color: var(--color-ink);
-  }
-
-  @media (min-width: 640px) {
-    &::first-letter {
-      font-size: 3.6em;
-      line-height: 0.82;
-    }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
-@utility highlight {
-  @apply relative inline-block whitespace-nowrap;
+@utility build-underline {
+  position: relative;
+  display: inline-block;
 
-  &::before {
+  &::after {
     content: "";
     position: absolute;
-    left: -0.1em;
-    right: -0.1em;
-    bottom: -0.08em;
-    height: 0.18em;
-    background: var(--color-lime);
+    left: 0.02em;
+    right: 0.02em;
+    bottom: 0.06em;
+    height: max(2px, 0.04em);
+    border-radius: 1px;
+    background: var(--accent);
     transform-origin: left;
-    animation: draw 900ms cubic-bezier(0.65, 0, 0.35, 1) 300ms both;
+    animation: draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 800ms both;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &::before {
+    &::after {
       animation: none;
-      transform: scaleX(1);
     }
   }
 }
 
 @utility link {
-  @apply relative isolate text-ink underline decoration-ink decoration-1 underline-offset-4;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent);
+  text-underline-offset: 0.18em;
+  transition:
+    text-decoration-color 300ms ease,
+    text-underline-offset 300ms ease;
 
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 55% -0.12em 0.04em -0.12em;
-    background: var(--color-lime);
-    z-index: -1;
-    transform-origin: left;
-    transform: scaleX(0);
-    transition: transform 450ms cubic-bezier(0.65, 0, 0.35, 1);
-  }
-
-  &:hover::before,
-  &:focus-visible::before {
-    transform: scaleX(1);
+  &:hover {
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.26em;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &::before {
-      transition: none;
-    }
+    transition: none;
   }
 }
